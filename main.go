@@ -6,10 +6,12 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"encoding/json"
 )
 
 func main() {
-	http.Handle("/", http.FileServer(http.Dir("./static")))
+	http.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+	http.HandleFunc("/", get_index)
 	http.HandleFunc("GET /contacts", get_contacts_handler)
 	http.HandleFunc("GET /contacts/new", get_add_contact_handler)
 	http.HandleFunc("GET /contacts/{id}/view", get_contacts_details_handler)
@@ -18,6 +20,8 @@ func main() {
 	http.HandleFunc("GET /contacts/count", get_contacts_count_handler)
 	http.HandleFunc("GET /contacts/archive", get_archive_status_handler)
 	http.HandleFunc("GET /contacts/archive/file", get_archive_content_handler)
+
+	http.HandleFunc("GET /api/v1/contacts", get_json_contacts_handler)
 
 	http.HandleFunc("POST /contacts/new", post_add_contact_handler)
 	http.HandleFunc("POST /contacts/{id}/edit", post_edit_contact_handler)
@@ -28,6 +32,10 @@ func main() {
 	http.HandleFunc("DELETE /contacts/archive", delete_contact_archive_handler)
 
 	http.ListenAndServe(":8080", nil)
+}
+
+func get_index(w http.ResponseWriter, r *http.Request){
+	http.Redirect(w, r, "/contacts", http.StatusSeeOther)
 }
 
 func get_contacts_handler(w http.ResponseWriter, r *http.Request) {
@@ -294,6 +302,20 @@ func delete_contact_archive_handler(w http.ResponseWriter, r *http.Request) {
 	archiver.Reset()
 	plantilla := archive_ui(archiver)
 	err := plantilla.Render(r.Context(), w)
+	if err != nil {
+		http.Error(w, "Error", http.StatusInternalServerError)
+		return
+	}
+}
+
+func get_json_contacts_handler(w http.ResponseWriter, r *http.Request) {
+	contacts_set := contactList
+	response := map[string]any{
+		"contacts": contacts_set,
+	}
+	w.Header().Set("Content-Type", "application/json")
+
+	err := json.NewEncoder(w).Encode(response)
 	if err != nil {
 		http.Error(w, "Error", http.StatusInternalServerError)
 		return
