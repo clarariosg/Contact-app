@@ -2,14 +2,16 @@ package main
 
 import (
 	"contact-app/archiver"
+	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
-	"encoding/json"
 )
 
 func main() {
+	log.Printf("Arrancando servidor de contact-app...")
 	http.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 	http.HandleFunc("/", get_index)
 	http.HandleFunc("GET /contacts", get_contacts_handler)
@@ -22,6 +24,10 @@ func main() {
 	http.HandleFunc("GET /contacts/archive/file", get_archive_content_handler)
 
 	http.HandleFunc("GET /api/v1/contacts", get_json_contacts_handler)
+	http.HandleFunc("POST /api/v1/contacts", post_json_contacts_new_handler)
+	http.HandleFunc("GET /api/v1/contacts/{id}", get_json_contacts_view_handler)
+	http.HandleFunc("PUT /api/v1/contacts/{id}", put_json_contacts_edit_handler)
+	http.HandleFunc("DELETE /api/v1/contacts/{id}", delete_json_contacts_handler)
 
 	http.HandleFunc("POST /contacts/new", post_add_contact_handler)
 	http.HandleFunc("POST /contacts/{id}/edit", post_edit_contact_handler)
@@ -31,17 +37,17 @@ func main() {
 	http.HandleFunc("DELETE /contacts", delete_all_contact_handler)
 	http.HandleFunc("DELETE /contacts/archive", delete_contact_archive_handler)
 
-	http.ListenAndServe(":8080", nil)
+	http.ListenAndServe(":65535", nil)
 }
 
-func get_index(w http.ResponseWriter, r *http.Request){
+func get_index(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/contacts", http.StatusSeeOther)
 }
 
 func get_contacts_handler(w http.ResponseWriter, r *http.Request) {
 	search := r.URL.Query().Get("q")
 	page_string := r.URL.Query().Get("page")
-	
+
 	var list []Contact
 
 	if search != "" {
@@ -49,9 +55,9 @@ func get_contacts_handler(w http.ResponseWriter, r *http.Request) {
 		// nombre, apellido, email o telefono
 		for _, c := range contactList {
 			if strings.Contains(strings.ToLower(c.First), strings.ToLower(search)) ||
-			strings.Contains(strings.ToLower(c.Last), strings.ToLower(search)) ||
-			strings.Contains(strings.ToLower(c.Email), strings.ToLower(search)) ||
-			strings.Contains(strings.ToLower(c.Phone), strings.ToLower(search)) {
+				strings.Contains(strings.ToLower(c.Last), strings.ToLower(search)) ||
+				strings.Contains(strings.ToLower(c.Email), strings.ToLower(search)) ||
+				strings.Contains(strings.ToLower(c.Phone), strings.ToLower(search)) {
 				list = append(list, c)
 			}
 		}
@@ -197,7 +203,7 @@ func delete_contact_handler(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusSeeOther)
 		return
 	}
-	
+
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -230,7 +236,7 @@ func get_contacts_count_handler(w http.ResponseWriter, r *http.Request) {
 func delete_all_contact_handler(w http.ResponseWriter, r *http.Request) {
 	var ids_a_eliminar []int
 	ids_query := r.URL.Query()["selected_contact_ids"]
-	
+
 	for _, id := range ids_query {
 		id_to_number, err := strconv.Atoi(id)
 		if err != nil {
@@ -248,7 +254,7 @@ func delete_all_contact_handler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	page := 1
-	
+
 	page_contacts := paginate_contacts(contactList, page, 10)
 
 	plantilla := layout(contacts(page_contacts, "", 1, archiver.Get()))
@@ -319,5 +325,131 @@ func get_json_contacts_handler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Error", http.StatusInternalServerError)
 		return
+	}
+}
+
+func post_json_contacts_new_handler(w http.ResponseWriter, r *http.Request) {
+	contact := Contact{
+		First: r.FormValue("first_name"),
+		Last:  r.FormValue("last_name"),
+		Phone: r.FormValue("phone"),
+		Email: r.FormValue("email"),
+	}
+
+	validationErrors := map[string]string{}
+
+	message := validate_email(0, contact.Email)
+	if message != "" {
+		validationErrors["email"] = message
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+
+	if len(validationErrors) > 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": validationErrors,
+		})
+		return
+	}
+
+	nextID := 1
+	for _, existing := range contactList {
+		if existing.ID >= nextID {
+			nextID = existing.ID + 1
+		}
+	}
+
+	contact.ID = nextID
+	contactList = append(contactList, contact)
+	w.WriteHeader(http.StatusCreated)
+
+	err := json.NewEncoder(w).Encode(contact)
+	if  err != nil {
+		// The response has already started, so log the error.
+		log.Printf("encoding new contact response: %v", err)
+	}
+}
+
+func get_json_contacts_view_handler(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	id_number, err := strconv.Atoi(id)
+	if err != nil {
+		http.Error(w, "Error", http.StatusBadRequest)
+		return
+	}
+	contact := search_contact_by_id(id_number)
+	if contact == nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+
+	err1 := json.NewEncoder(w).Encode(contact)
+	if err1 != nil {
+		log.Printf("encoding contact response: %v", err)
+	}
+}
+
+func put_json_contacts_edit_handler(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	id_number, err := strconv.Atoi(id)
+	if err != nil {
+		http.Error(w, "Error", http.StatusBadRequest)
+		return
+	}
+	contact := search_contact_by_id(id_number)
+	if contact == nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	first := r.FormValue("first_name")
+	last := r.FormValue("last_name")
+	email := r.FormValue("email")
+	phone := r.FormValue("phone")
+
+	w.Header().Set("Content-Type", "application/json")
+
+	message := validate_email(id_number, email);
+	if message != "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]any{
+			"errors": map[string]string{
+				"email": message,
+			},
+		})
+		return
+	}
+
+	contact.First = first
+	contact.Last = last
+	contact.Email = email
+	contact.Phone = phone
+
+	err1 := json.NewEncoder(w).Encode(contact)
+	if err1 != nil {
+		log.Printf("encoding contact response: %v", err)
+	}
+}
+
+func delete_json_contacts_handler(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	id_number, err := strconv.Atoi(id)
+	if err != nil {
+		http.Error(w, "Error", http.StatusBadRequest)
+		return
+	}
+	deleted := delete_contact_by_id(id_number)
+	if deleted == false {
+		http.NotFound(w, r)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	err = json.NewEncoder(w).Encode(map[string]bool{
+		"success": true, });
+	if err != nil {
+		log.Printf("encoding delete response: %v", err)
 	}
 }
