@@ -1,11 +1,22 @@
-FROM golang:1.26.8 
+FROM golang:1.26.8 AS build
 
 WORKDIR /project
 
+COPY go.mod go.sum .
+RUN go mod download
+
 COPY . .
 
-RUN go build -o ejecutable .
+RUN CGO_ENABLED=0 go build -o ejecutable .
 
-EXPOSE 8080
+
+
+
+
+FROM scratch
+
+WORKDIR /project
+
+COPY --from=build /project/ejecutable .
 
 CMD ["./ejecutable"]
