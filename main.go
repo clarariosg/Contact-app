@@ -37,7 +37,7 @@ func main() {
 	http.HandleFunc("DELETE /contacts", delete_all_contact_handler)
 	http.HandleFunc("DELETE /contacts/archive", delete_contact_archive_handler)
 
-	err := http.ListenAndServe(":80", nil)
+	err := http.ListenAndServe(":8081", nil)
 	if err != nil {
 		log.Printf("Erro al arrancar el servidor: ", err)
 	}

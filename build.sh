@@ -9,3 +9,5 @@ sudo iptables -I INPUT -p tcp --dport 80 -j ACCEPT
 
 
 #despliegue con docker
+docker --host ssh://arm1 compose up
+docker --host ssh://arm1 container list
