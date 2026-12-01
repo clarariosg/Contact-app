@@ -1,0 +1,8 @@
+name: contact-app
+
+services:
+  contact-app:
+    build: .
+    image: contact-app
+    ports:
+      - "127.0.0.1:8080:65535"
