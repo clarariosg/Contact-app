@@ -5,6 +5,8 @@ ssh arm1
 
 #necesario para permitir conexiones al puerto 80 del servidor
 sudo iptables -I INPUT -p tcp --dport 80 -j ACCEPT 
+#revertir la regla
+sudo iptables -D INPUT -p tcp --dport 80 -j ACCEPT
 
 #se ejecuta en local
 GOOS=linux GOARCH=arm64 go build -o execution .
@@ -22,9 +24,11 @@ sudo kill pid
 
 
 #---------despliegue con docker ---------
-docker --host ssh://arm1 compose up --build
-docker --host ssh://arm1 compose up
+docker --host ssh://arm1 compose up --build -d
+docker --host ssh://arm1 compose up -d
 docker --host ssh://arm1 container list
 
 docker --host ssh://arm1 compose down
 
+#para ver el docker de mi servidor
+DOCKER_HOST=ssh://arm1 lazydocker
