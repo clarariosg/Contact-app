@@ -22,6 +22,7 @@ sudo kill pid
 
 
 #---------despliegue con docker ---------
+docker --host ssh://arm1 compose up --build
 docker --host ssh://arm1 compose up
 docker --host ssh://arm1 container list
 

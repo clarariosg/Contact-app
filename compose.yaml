@@ -4,5 +4,29 @@ services:
   contact-app:
     build: .
     image: contact-app
+
+  
+  caddy:
+    image: caddy:latest
+    restart: unless-stopped
     ports:
-      - "80:8081"
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    configs:
+      - source: caddy_config
+        target: /etc/caddy/Caddyfile
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+configs:
+  caddy_config:
+    content: |
+      contact-app.clarariosg.dev {
+        reverse_proxy contact-app:80
+      }
