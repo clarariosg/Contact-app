@@ -30,7 +30,7 @@ templ layout(content templ.Component) {
 					</h1>
 				</header>
 				<div class="grid min-h-screen place-items-center">
-				@content
+					@content
 				</div>
 			</main>
 		</body>
@@ -58,12 +58,12 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 	@archive_ui(archiver)
 	// Formulario de busqueda
 	<form action="/contacts" method="get" class="tool-bar">
-		<div class="flex my-6">
+		<div class="flex items-center my-3">
 			// Descripcion del input
 			<label for="search">Search </label>
 			// Input de texto para buscar contactos
 			<input
-				class="mx-3 outline"
+				class="mx-3 h-auto text-base leading-none py-1 border rounded-md"
 				id="search"
 				type="search"
 				name="q"
@@ -86,7 +86,6 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 			<input type="submit" value="Search" class="btn"/>
 		</div>
 	</form>
-
 	// Tabla de contactos (resultados de busqueda)
 	<form x-data="{ selected: []}">
 		<template x-if="selected.length > 0">
@@ -104,7 +103,9 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 						showCancelButton: true,
 						confirmButtonText: 'Delete'
 					})"
-				>Delete</button>
+				>
+					Delete
+				</button>
 				<hr aria-orientation="vertical"/>
 				<button type="button" @click="selected = []">Cancel</button>
 			</div>
@@ -137,8 +138,7 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 			Delete Selected Contacs
 		</button>
 	</form>
-
-	// Enlaces previous y next para paginación
+	// Enlaces previous y next para paginación, añadir contactos y contador
 	<div class="justify-items-center">
 		<span class="flex">
 			if page > 1 {
@@ -153,11 +153,10 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 			}
 		</span>
 	</div>
-	<p>
-		<div class="hover:bg-black">
-			<a class="no-underline!" href="/contacts/new">Add Contact</a>
+	<span>
+		<div class="btn" data-variant="ghost">
+			<a href="/contacts/new">Add Contact</a>
 		</div>
-
 		// Contador de contactos y spinner
 		<span hx-get="/contacts/count" hx-trigger="revealed">
 			<img
@@ -166,7 +165,7 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 				src="/img/spinning-circles.svg"
 			/>
 		</span>
-	</p>
+	</span>
 }
 
 templ rows(list []Contact) {
@@ -179,10 +178,10 @@ templ rows(list []Contact) {
 					<img src="static/img/avatar-imagen2.png" alt="@shadcn"/>
 				</span>
 			</td>
-			<td> { c.First } </td>
-			<td> { c.Last }  </td>
-			<td> { c.Phone } </td>
-			<td> { c.Email } </td>
+			<td>{ c.First } </td>
+			<td>{ c.Last } </td>
+			<td>{ c.Phone } </td>
+			<td>{ c.Email } </td>
 			// Menu de opciones (editar, ver, eliminar)
 			<td>
 				<div data-overflow-menu class="dropdown-menu">
@@ -207,17 +206,14 @@ templ rows(list []Contact) {
 							hidden
 							id={ "contact-menu-" + strconv.Itoa(c.ID) }
 						>
-
 							// Editar
 							<div>
 								<a role="menuitem" href={ "/contacts/" + strconv.Itoa(c.ID) + "/edit" }>Edit</a>
 							</div>
-
 							// Ver
 							<div>
 								<a role="menuitem" href={ "/contacts/" + strconv.Itoa(c.ID) + "/view" }>View</a>
 							</div>
-
 							// Eliminar
 							<div>
 								<a
@@ -232,7 +228,6 @@ templ rows(list []Contact) {
 									Delete
 								</a>
 							</div>
-							
 						</div>
 					</div>
 				</div>
@@ -338,7 +333,7 @@ templ view(contact Contact) {
 				</div>
 			</section>
 			<footer>
-			// Enlaces editar y volver atras
+				// Enlaces editar y volver atras
 				<p class="text-blue-600">
 					<a href={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" }>Edit</a>
 					<a href="/contacts">Back</a>
@@ -350,77 +345,90 @@ templ view(contact Contact) {
 
 templ edit(contact Contact) {
 	// Formulario de editar contacto
-	<form action={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" } method="post">
-		<fieldset>
-			<legend>Contact Values</legend>
-			// Email
-			<p>
-				<label for="email">Email</label>
-				<input
-					name="email"
-					id="email"
-					type="email"
-					hx-get={ "/contacts/" + strconv.Itoa(contact.ID) + "/email" }
-					hx-target="next .error"
-					hx-trigger="change, keyup delay:200ms changed"
-					placeholder="Email"
-					value={ contact.Email }
-				/>
-				<span class="error"></span>
+	<div class="card w-128">
+		<img
+			alt="Event cover"
+			class="aspect-video w-full object-cover h-28"
+			src="https://i.pinimg.com/736x/fc/a0/7b/fca07bfaf24af93c090acdde65c247b9.jpg"
+		/>
+		<header>
+			<h2>Contact Values</h2>
+		</header>
+		<section>
+			<form 
+				action={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" } 
+				method="post"
+			>
+				<fieldset class="grid grid-cols-[auto_auto] items-center gap-x-16 gap-y-5">
+					// Email
+					<label for="email" class="text-right">Email</label>
+					<div>
+						<input
+							class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
+							name="email"
+							id="email"
+							type="email"
+							hx-get={ "/contacts/" + strconv.Itoa(contact.ID) + "/email" }
+							hx-target="next .error"
+							hx-trigger="change, keyup delay:200ms changed"
+							placeholder="Email"
+							value={ contact.Email }
+						/>
+						<span class="error"></span>
+					</div>
+					// First name
+					<label for="first_name" class="text-right">First Name</label>
+					<input
+						class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
+						name="first_name"
+						id="first_name"
+						type="text"
+						placeholder="First Name"
+						value={ contact.First }
+					/>
+					// Last name
+					<label for="last_name" class="text-right">Last Name</label>
+					<input
+						class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
+						name="last_name"
+						id="last_name"
+						type="text"
+						placeholder="Last Name"
+						value={ contact.Last }
+					/>
+					// Phone
+					<label for="phone" class="text-right">Phone</label>
+					<input
+						class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
+						name="phone"
+						id="phone"
+						type="text"
+						placeholder="Phone"
+						value={ contact.Phone }
+					/>
+					<button class="btn col-span-2 justify-self-center">Save</button>
+				</fieldset>
+			</form>
+		</section>
+		<footer class="grid grid-cols-2 gap-20 items-center">
+			// Eliminar contacto
+			<button
+				id="delete-btn"
+				class="btn"
+				data-variant="destructive"
+				hx-delete={ "/contacts/" + strconv.Itoa(contact.ID) }
+				hx-target="body"
+				hx-push-url="true"
+				hx-confirm="Are you sure you want to delete this contact?"
+			>
+				Delete Contact
+			</button>
+			// Volver atras
+			<p class="text-center">
+				<a class="text-blue-300" href="/contacts">Back</a>
 			</p>
-
-			// First name
-			<p>
-				<label for="first_name">First Name</label>
-				<input
-					name="first_name"
-					id="first_name"
-					type="text"
-					placeholder="First Name"
-					value={ contact.First }
-				/>
-			</p>
-
-			// Last name
-			<p>
-				<label for="last_name">Last Name</label>
-				<input
-					name="last_name"
-					id="last_name"
-					type="text"
-					placeholder="Last Name"
-					value={ contact.Last }
-				/>
-			</p>
-
-			// Phone
-			<p>
-				<label for="phone">Phone</label>
-				<input
-					name="phone"
-					id="phone"
-					type="text"
-					placeholder="Phone"
-					value={ contact.Phone }
-				/>
-			</p>
-			<button>Save</button>
-		</fieldset>
-	</form>
-	// Eliminar contacto
-	<button
-		id="delete-btn"
-		hx-delete={ "/contacts/" + strconv.Itoa(contact.ID) }
-		hx-target="body"
-		hx-push-url="true"
-		hx-confirm="Are you sure you want to delete this contact?"
-	>
-		Delete Contact
-	</button>
-	// Volver atras
-	<p>
-		<a href="/contacts">Back</a>
-	</p>
+		</footer>
+	</div>
 }
 
 templ archive_ui(archiver *archiver.Archiver) {
@@ -432,7 +440,7 @@ templ archive_ui(archiver *archiver.Archiver) {
 	>
 		if archiver.Status() == "waiting" {
 			<button hx-post="/contacts/archive">
-				Download Contact Archive
+				<span class="text-blue-300">Download Contact Archive</span>
 			</button>
 		} else if archiver.Status() == "running" {
 			// Creando archivo y progress bar
