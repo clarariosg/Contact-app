@@ -36,15 +36,26 @@ func main() {
 	http.HandleFunc("DELETE /contacts/{id}", delete_contact_handler)
 	http.HandleFunc("DELETE /contacts", delete_all_contact_handler)
 	http.HandleFunc("DELETE /contacts/archive", delete_contact_archive_handler)
-
-	err := http.ListenAndServe(":8081", nil)
+	// cuando el puerto es distinto de 8080, dejan de funcionar algunas cosas
+	// - las imagenes del loading
+	// - el menu options
+	// - la busqueda activa
+	// - no cuenta contactos
+	// depues de anyadir el login a vuelto a pasar pero al volverlo a dejar como antes no ha cambiado
+	err := http.ListenAndServe(":80", nil)
 	if err != nil {
-		log.Printf("Erro al arrancar el servidor: ", err)
+		log.Printf("Error al arrancar el servidor: ", err)
 	}
 }
 
 func get_index(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/contacts", http.StatusSeeOther)
+	//http.Redirect(w, r, "/contacts", http.StatusSeeOther)
+	plantilla := layout(login()) 
+	err := plantilla.Render(r.Context(), w)
+	if err != nil {
+		http.Error(w, "Error", http.StatusInternalServerError)
+		return
+	}
 }
 
 func get_contacts_handler(w http.ResponseWriter, r *http.Request) {

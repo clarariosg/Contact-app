@@ -18,5 +18,6 @@ FROM scratch
 WORKDIR /project
 
 COPY --from=build /project/ejecutable .
+COPY --from=build /project/static ./static
 
 CMD ["./ejecutable"]
