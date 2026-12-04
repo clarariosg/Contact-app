@@ -36,13 +36,8 @@ func main() {
 	http.HandleFunc("DELETE /contacts/{id}", delete_contact_handler)
 	http.HandleFunc("DELETE /contacts", delete_all_contact_handler)
 	http.HandleFunc("DELETE /contacts/archive", delete_contact_archive_handler)
-	// cuando el puerto es distinto de 8080, dejan de funcionar algunas cosas
-	// - las imagenes del loading
-	// - el menu options
-	// - la busqueda activa
-	// - no cuenta contactos
-	// depues de anyadir el login a vuelto a pasar pero al volverlo a dejar como antes no ha cambiado
-	err := http.ListenAndServe(":80", nil)
+	
+	err := http.ListenAndServe(":8080", nil)
 	if err != nil {
 		log.Printf("Error al arrancar el servidor: ", err)
 	}
