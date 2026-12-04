@@ -37,7 +37,10 @@ func main() {
 	http.HandleFunc("DELETE /contacts", delete_all_contact_handler)
 	http.HandleFunc("DELETE /contacts/archive", delete_contact_archive_handler)
 
-	http.ListenAndServe(":65535", nil)
+	err := http.ListenAndServe(":8081", nil)
+	if err != nil {
+		log.Printf("Erro al arrancar el servidor: ", err)
+	}
 }
 
 func get_index(w http.ResponseWriter, r *http.Request) {
@@ -365,7 +368,7 @@ func post_json_contacts_new_handler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 
 	err := json.NewEncoder(w).Encode(contact)
-	if  err != nil {
+	if err != nil {
 		// The response has already started, so log the error.
 		log.Printf("encoding new contact response: %v", err)
 	}
@@ -411,7 +414,7 @@ func put_json_contacts_edit_handler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 
-	message := validate_email(id_number, email);
+	message := validate_email(id_number, email)
 	if message != "" {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]any{
@@ -448,7 +451,7 @@ func delete_json_contacts_handler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	err = json.NewEncoder(w).Encode(map[string]bool{
-		"success": true, });
+		"success": true})
 	if err != nil {
 		log.Printf("encoding delete response: %v", err)
 	}
