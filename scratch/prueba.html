@@ -161,6 +161,20 @@
     </div>
   </div>
 </div>
+
+<button type="button" onclick="document.getElementById('alert-dialog-destructive').showModal()" class="btn" data-variant="destructive">Delete Chat</button>
+<dialog id="alert-dialog-destructive" class="alert-dialog" role="alertdialog" aria-labelledby="alert-dialog-destructive-title" aria-describedby="alert-dialog-destructive-description">
+  <div>
+    <header>
+      <h2 id="alert-dialog-destructive-title">Delete this chat?</h2>
+      <p id="alert-dialog-destructive-description">This action cannot be undone. This will permanently delete the chat and remove it from your history.</p>
+    </header>
+    <footer>
+      <button class="btn" data-variant="outline" onclick="this.closest('dialog').close()">Cancel</button>
+      <button class="btn" data-variant="destructive" onclick="this.closest('dialog').close()">Delete</button>
+    </footer>
+  </div>
+</dialog>
 </body>
 
 </html>
