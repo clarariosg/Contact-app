@@ -44,7 +44,6 @@ func main() {
 }
 
 func get_index(w http.ResponseWriter, r *http.Request) {
-	//http.Redirect(w, r, "/contacts", http.StatusSeeOther)
 	plantilla := layout(login()) 
 	err := plantilla.Render(r.Context(), w)
 	if err != nil {
@@ -146,7 +145,24 @@ func get_contacts_details_handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	plantilla := layout(view(*contact))
+	var previous_contact *Contact
+	var next_contact *Contact
+
+	for i := range contactList {
+		if contactList[i].ID == id_number {
+			if i > 0 {
+				previous_contact = &contactList[i-1]
+			}
+
+			if i < len(contactList)-1 {
+				next_contact = &contactList[i+1]
+			}
+
+			break
+		}
+	}
+
+	plantilla := layout(view(*contact, previous_contact, next_contact))
 	err1 := plantilla.Render(r.Context(), w)
 	if err1 != nil {
 		http.Error(w, "Error", http.StatusInternalServerError)
