@@ -13,7 +13,8 @@ import (
 func main() {
 	log.Printf("Arrancando servidor de contact-app...")
 	http.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
-	http.HandleFunc("/", get_index)
+	http.HandleFunc("/", get_login_handler)
+
 	http.HandleFunc("GET /contacts", get_contacts_handler)
 	http.HandleFunc("GET /contacts/new", get_add_contact_handler)
 	http.HandleFunc("GET /contacts/{id}/view", get_contacts_details_handler)
@@ -43,7 +44,7 @@ func main() {
 	}
 }
 
-func get_index(w http.ResponseWriter, r *http.Request) {
+func get_login_handler(w http.ResponseWriter, r *http.Request) {
 	plantilla := layout(login()) 
 	err := plantilla.Render(r.Context(), w)
 	if err != nil {

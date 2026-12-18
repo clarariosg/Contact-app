@@ -22,12 +22,14 @@ templ layout(content templ.Component) {
 			// css
 			<link rel="stylesheet" href="static/style.css"/>
 		</head>
-		<body hx-boost="true" class="bg-stone-800 text-white justify-items-center">
+		<body hx-boost="true" class="text-[#F5EEDD] justify-items-center">
 			<main>
 				<header>
-					<h1 class="pt-5 text-4xl">
-						Contact App
-					</h1>
+					<div>
+						<h1 class="pt-5 text-4xl">
+							Contact App
+						</h1>
+					</div>
 				</header>
 				<div class="grid min-h-screen place-items-center">
 					@content
@@ -46,7 +48,6 @@ templ login() {
 		<section>
 			<div class="btn">
 				<a
-					class="no-underline!"
 					href="/contacts"
 				>Log in</a>
 			</div>
@@ -55,7 +56,14 @@ templ login() {
 }
 
 templ contacts(list []Contact, search string, page int, archiver *archiver.Archiver) {
-	
+	// boton log out
+	<div class="flex justify-end w-full">
+		<div class="btn">
+			<a
+				href="/"
+			>Log out</a>
+		</div>
+	</div>
 	// Formulario de busqueda y add contacto
 	<span class="grid grid-cols-7 items-center">
 		// formulario
@@ -170,7 +178,7 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 		//archiver
 		<span>
 			@archive_ui(archiver)
-		</span>	
+		</span>
 	</span>
 }
 
