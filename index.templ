@@ -8,19 +8,18 @@ templ layout(content templ.Component) {
 	<!DOCTYPE html>
 	<html lang="">
 		<head>
-			//al poner el static delante de js en los scripts ya funcionan las cosas que antes no
 			<title>Contact App</title>
 			<script src="/static/js/htmx.js"></script>
 			<script src="https://unpkg.com/hyperscript.org@0.9.14"></script>
 			<script src="/static/js/rsjs.js"></script>
 			<script src="https://unpkg.com/alpinejs"></script>
+			// css
+			<link rel="stylesheet" href="static/style.css"/>
 			// tailwind
 			<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 			// basecoat
 			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/basecoat-css@1.3.0/dist/basecoat-maia.cdn.min.css"/>
 			<script src="https://cdn.jsdelivr.net/npm/basecoat-css@1.3.0/dist/js/all.min.js" defer></script>
-			// css
-			<link rel="stylesheet" href="static/style.css"/>
 		</head>
 		<body hx-boost="true" class="text-[#F5EEDD] justify-items-center">
 			<main>
@@ -129,6 +128,7 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 			<thead>
 				<tr class="text-left">
 					<th></th>
+					<th></th>
 					<th class="pb-5">First </th>
 					<th class="pb-5">Last </th>
 					<th class="pb-5">Phone </th>
@@ -186,6 +186,13 @@ templ rows(list []Contact) {
 	for _, c := range list {
 		// Fila por cada contacto de la lista
 		<tr>
+			// Favorito
+			if c.Favorite == true {
+				<td>★</td>
+			} else {
+				<td>☆</td>
+				//<td></td> estrella vacía o sin estrella?
+			}
 			// Avatar del contacto
 			<td>
 				<span class="avatar">
@@ -286,7 +293,22 @@ templ new(contact Contact) {
 		<section>
 			// Formulario para crear un nuevo contacto
 			<form action="/contacts/new" method="post">
-				// form values
+				// marcar favorito
+				<label class="cursor-pointer flex justify-end">
+					<input
+						type="checkbox"
+						name="favorite"
+						value="true"
+						checked?={ contact.Favorite }
+						aria-label="Favorite"
+						class="peer sr-only"
+					/>
+					<span
+						aria-hidden="true"
+						class="rounded text-2xl before:content-['☆'] peer-checked:before:content-['★'] peer-focus-visible:ring-2"
+					></span>
+				</label>
+				// campos a rellenar (nombre, email, phone)
 				<fieldset class="grid grid-cols-[auto_auto] gap-x-16 gap-y-5">
 					// First name
 					<p class="flex flex-col gap-2">
@@ -344,10 +366,10 @@ templ new(contact Contact) {
 				</fieldset>
 			</form>
 		</section>
-		<footer class="grid grid-cols-2 gap-5 items-center">
+		<footer class="justify-center">
 			// Volver atras
-			<p class="col-start-2 text-center">
-				<a class="text-blue-300" href="/contacts">Back</a>
+			<p class="text-center">
+				<a class="btn" data-variant="destructive" href="/contacts">Cancel</a>
 			</p>
 		</footer>
 	</div>
@@ -370,7 +392,7 @@ templ view(contact Contact, previous_contact *Contact, next_contact *Contact) {
 		</div>
 		// Tarjeta con los datos del contacto
 		<div class="justify-items-center">
-			<div class="card w-fit">
+			<div class="card w-128 shadow-xl">
 				<header>
 					// imagen avatar
 					<img
@@ -422,7 +444,7 @@ templ view(contact Contact, previous_contact *Contact, next_contact *Contact) {
 
 templ edit(contact Contact) {
 	// Tarjeta del formulario de editar contacto
-	<div class="card w-fit">
+	<div class="card w-fit shadow-xl">
 		<header>
 			// imagen avatar
 			<img
@@ -438,6 +460,22 @@ templ edit(contact Contact) {
 				action={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" }
 				method="post"
 			>
+				// marcar favorito
+				<label class="cursor-pointer flex justify-end">
+					<input
+						type="checkbox"
+						name="favorite"
+						value="true"
+						checked?={ contact.Favorite }
+						aria-label="Favorite"
+						class="peer sr-only"
+					/>
+					<span
+						aria-hidden="true"
+						class="rounded text-2xl before:content-['☆'] peer-checked:before:content-['★'] peer-focus-visible:ring-2"
+					></span>
+				</label>
+				// campos a rellenar (nombre, email, phone)
 				<fieldset class="grid grid-cols-[auto_auto] gap-x-16 gap-y-5">
 					// First name
 					<p class="flex flex-col gap-2">
@@ -512,6 +550,7 @@ templ edit(contact Contact) {
 			<p class="col-start-2 text-center">
 				<a class="text-blue-300" href="/contacts">Back</a>
 			</p>
+			<a class="text-blue-300" href={ "/contacts/" + strconv.Itoa(contact.ID) + "/view" }>View Contact</a>
 		</footer>
 	</div>
 }
