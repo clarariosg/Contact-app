@@ -120,6 +120,7 @@ func post_add_contact_handler(w http.ResponseWriter, r *http.Request) {
 	last := r.FormValue("last_name")
 	email := r.FormValue("email")
 	phone := r.FormValue("phone")
+	favorite := r.FormValue("favorite") == "true"
 
 	var contact Contact
 
@@ -128,6 +129,7 @@ func post_add_contact_handler(w http.ResponseWriter, r *http.Request) {
 	contact.Last = last
 	contact.Email = email
 	contact.Phone = phone
+	contact.Favorite = favorite
 
 	contactList = append(contactList, contact)
 	http.Redirect(w, r, "/contacts", http.StatusSeeOther)
@@ -208,6 +210,7 @@ func post_edit_contact_handler(w http.ResponseWriter, r *http.Request) {
 	contact.Last = r.FormValue("last_name")
 	contact.Phone = r.FormValue("phone")
 	contact.Email = r.FormValue("email")
+	contact.Favorite = r.FormValue("favorite") == "true"
 
 	http.Redirect(w, r, "/contacts", http.StatusSeeOther)
 }
