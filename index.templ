@@ -13,7 +13,7 @@ templ layout(content templ.Component) {
 			<script src="/static/js/htmx.js"></script>
 			<script src="https://unpkg.com/hyperscript.org@0.9.14"></script>
 			<script src="/static/js/rsjs.js"></script>
-			<script src="/static/js/sweetconfirm.js"></script>
+			<script src="https://unpkg.com/alpinejs"></script>
 			// tailwind
 			<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 			// basecoat
@@ -22,12 +22,14 @@ templ layout(content templ.Component) {
 			// css
 			<link rel="stylesheet" href="static/style.css"/>
 		</head>
-		<body hx-boost="true" class="bg-stone-800 text-white justify-items-center">
+		<body hx-boost="true" class="text-[#F5EEDD] justify-items-center">
 			<main>
 				<header>
-					<h1 class="text-4xl pt-5">
-						Contact App
-					</h1>
+					<div>
+						<h1 class="pt-5 text-4xl">
+							Contact App
+						</h1>
+					</div>
 				</header>
 				<div class="grid min-h-screen place-items-center">
 					@content
@@ -46,7 +48,6 @@ templ login() {
 		<section>
 			<div class="btn">
 				<a
-					class="no-underline!"
 					href="/contacts"
 				>Log in</a>
 			</div>
@@ -55,90 +56,101 @@ templ login() {
 }
 
 templ contacts(list []Contact, search string, page int, archiver *archiver.Archiver) {
-	@archive_ui(archiver)
-	// Formulario de busqueda
-	<form action="/contacts" method="get" class="tool-bar">
-		<div class="flex items-center my-3">
-			// Descripcion del input
-			<label for="search">Search </label>
-			// Input de texto para buscar contactos
-			<input
-				class="mx-3 h-auto text-base leading-none py-1 border rounded-md"
-				id="search"
-				type="search"
-				name="q"
-				value={ search }
-				hx-get="/contacts"
-				hx-trigger="search, keyup delay:200ms changed"
-				hx-target="tbody"
-				hx-push-url="true"
-				hx-indicator="#spinner"
-				_="on keydown[altKey and code is 'KeyS'] from the window
-						focus() me"
-			/>
-			// spinner circular de carga
-			<img
-				id="spinner"
-				class="htmx-indicator"
-				src="/img/spinning-circles.svg"
-				alt="Request In Flight..."
-			/>
-			<input type="submit" value="Search" class="btn"/>
+	// boton log out
+	<div class="flex justify-end w-full">
+		<div class="btn">
+			<a
+				href="/"
+			>Log out</a>
 		</div>
-	</form>
+	</div>
+	// Formulario de busqueda y add contacto
+	<span class="grid grid-cols-7 items-center">
+		// formulario
+		<form action="/contacts" method="get" class="tool-bar col-start-3 col-span-3">
+			<div class="flex my-3 items-center">
+				// Descripcion del input
+				<label for="search">Search </label>
+				// Input de texto para buscar contactos
+				<input
+					class="mx-3 h-auto py-1 border rounded-md text-base leading-none"
+					id="search"
+					type="search"
+					name="q"
+					value={ search }
+					hx-get="/contacts"
+					hx-trigger="search, keyup delay:200ms changed"
+					hx-target="tbody"
+					hx-push-url="true"
+					hx-indicator="#spinner"
+					_="on keydown[altKey and code is 'KeyS'] from the window
+						focus() me"
+				/>
+				// spinner circular de carga
+				<img
+					id="spinner"
+					class="htmx-indicator"
+					src="/img/spinning-circles.svg"
+					alt="Request In Flight..."
+				/>
+				<input type="submit" value="Search" class="btn"/>
+			</div>
+		</form>
+		// add contacto
+		<div class="btn col-start-7" data-variant="ghost">
+			<a href="/contacts/new">Add Contact</a>
+		</div>
+	</span>
 	// Tabla de contactos (resultados de busqueda)
 	<form x-data="{ selected: []}">
-		<template x-if="selected.length > 0">
-			<div class="box info tool-bar">
-				<slot x-text="selected.length"></slot>
-				contacts selected
-				<button
-					type="button"
-					class="bad bg color border"
-					hx-delete="/contacts"
-					hx-target="body"
-					hx-trigger="confirmed"
-					@click="sweetConfirm($el, { 
-						title: 'Delete these contacts?', 
-						showCancelButton: true,
-						confirmButtonText: 'Delete'
-					})"
-				>
-					Delete
-				</button>
-				<hr aria-orientation="vertical"/>
-				<button type="button" @click="selected = []">Cancel</button>
-			</div>
-		</template>
-		// Tabla
+		<div
+			x-show="selected.length > 0"
+			class="box info tool-bar w-fit ml-auto"
+		>
+			<span x-text="selected.length"></span>
+			contacts selected
+			<button
+				id="bulk-delete-button"
+				type="button"
+				class="btn "
+				data-variant="destructive"
+				hx-delete="/contacts"
+				hx-target="body"
+				hx-trigger="confirmed"
+				onclick="document.getElementById('delete-contacts-dialog').showModal()"
+			>
+				Delete
+			</button>
+			<button type="button" @click="selected = []" class="btn">Cancel</button>
+		</div>
+		// Tabla de contactos
 		<table class="w-250">
+			//columnas
 			<thead>
-				<tr>
+				<tr class="text-left">
 					<th></th>
-					<th>First </th>
-					<th>Last </th>
-					<th>Phone </th>
-					<th>Email </th>
+					<th class="pb-5">First </th>
+					<th class="pb-5">Last </th>
+					<th class="pb-5">Phone </th>
+					<th class="pb-5">Email </th>
 					<th></th>
 					<th></th>
 				</tr>
 			</thead>
+			//filas
 			<tbody>
 				@rows(list)
 			</tbody>
 		</table>
-		// Boton eliminar contactos seleccionados
-		<button
-			hx-delete="/contacts"
-			hx-confirm="Are you sure you want to delete these contacts?"
-			hx-target="body"
-			class="btn mt-4"
-			data-variant="destructive"
-		>
-			Delete Selected Contacs
-		</button>
 	</form>
-	// Enlaces previous y next para paginación, añadir contactos y contador
+	// dialogo para eliminar contactos
+	@deleteDialog(
+		"delete-contacts-dialog",
+		"bulk-delete-button",
+		"Delete selected contacts?",
+		"This action cannot be undone. The selected contacts will be permanently deleted.",
+	)
+	// Enlaces previous y next para paginación, contador y archiver
 	<div class="justify-items-center">
 		<span class="flex">
 			if page > 1 {
@@ -153,10 +165,8 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 			}
 		</span>
 	</div>
-	<span>
-		<div class="btn" data-variant="ghost">
-			<a href="/contacts/new">Add Contact</a>
-		</div>
+	// contador de contactps y archiver
+	<span class="grid grid-cols-2">
 		// Contador de contactos y spinner
 		<span hx-get="/contacts/count" hx-trigger="revealed">
 			<img
@@ -164,6 +174,10 @@ templ contacts(list []Contact, search string, page int, archiver *archiver.Archi
 				class="htmx-indicator"
 				src="/img/spinning-circles.svg"
 			/>
+		</span>
+		//archiver
+		<span>
+			@archive_ui(archiver)
 		</span>
 	</span>
 }
@@ -217,17 +231,29 @@ templ rows(list []Contact) {
 							// Eliminar
 							<div>
 								<a
+									id={ "delete-button-" + strconv.Itoa(c.ID) }
 									role="menuitem"
 									href="#"
 									hx-delete={ "/contacts/" + strconv.Itoa(c.ID) }
 									hx-swap="outerHTML swap:1s"
-									hx-confirm="Are you sure you want to delete this contact?"
+									hx-trigger="confirmed"
 									hx-target="closest tr"
 									class="text-red-500"
+									data-dialog-id={ "delete-contact-dialog-" + strconv.Itoa(c.ID) }
+									onclick="
+										event.preventDefault();
+										document.getElementById(this.dataset.dialogId).showModal();
+									"
 								>
 									Delete
 								</a>
 							</div>
+							@deleteDialog(
+								"delete-contact-dialog-"+strconv.Itoa(c.ID),
+								"delete-button-"+strconv.Itoa(c.ID),
+								"Delete this contact?",
+								"This action cannot be undone. This contact will be permanently deleted.",
+							)
 						</div>
 					</div>
 				</div>
@@ -246,125 +272,51 @@ templ rows(list []Contact) {
 }
 
 templ new(contact Contact) {
-	// Formulario para crear un nuevo contacto
-	<form action="/contacts/new" method="post">
-		// form values
-		<fieldset>
-			<legend>Contact Values</legend>
-			// email value
-			<p>
-				<label for="email">Email</label>
-				<input
-					name="email"
-					id="email"
-					type="email"
-					placeholder="Email"
-					value={ contact.Email }
-				/>
-			</p>
-			// first name value
-			<p>
-				<label for="first_name">First Name</label>
-				<input
-					name="first_name"
-					id="first_name"
-					type="text"
-					placeholder="First Name"
-					value={ contact.First }
-				/>
-			</p>
-			// last name value
-			<p>
-				<label for="last_name">Last Name</label>
-				<input
-					name="last_name"
-					id="last_name"
-					type="text"
-					placeholder="Last Name"
-					value={ contact.Last }
-				/>
-			</p>
-			// phone value
-			<p>
-				<label for="phone">Phone</label>
-				<input
-					name="phone"
-					id="phone"
-					type="text"
-					placeholder="Phone"
-					value={ contact.Phone }
-				/>
-			</p>
-			<button>Save</button>
-		</fieldset>
-	</form>
-	// Enlace volver atras
-	<p>
-		<a href="/contacts">Back</a>
-	</p>
-}
-
-templ view(contact Contact) {
-	// Tarjeta con los datos del contacto
-	<div class="justify-items-center">
-		<div class="card w-128">
-			// Imagen cover
+	// Tarjeta del formulario de crear contacto
+	<div class="card w-fit">
+		<header>
+			// imagen avatar
 			<img
 				alt="Event cover"
-				class="w-full max-h-64 object-cover"
-				src="https://i.pinimg.com/736x/fc/a0/7b/fca07bfaf24af93c090acdde65c247b9.jpg"
+				class="avatar"
+				src="/static/img/avatar-imagen2.png"
 			/>
-			<header>
-				<h1 class="text-3xl font-bold">{ contact.First } { contact.Last }</h1>
-			</header>
-			<section>
-				// Telefono y email
-				<div>
-					// Telefono
-					<div class="flex">
-						<p class="pr-5 font-bold">Phone:</p>
-						<p>{ contact.Phone }</p>
-					</div>
-					// Email
-					<div class="flex">
-						<p class="pr-6.5 font-bold">Email:</p>
-						<p>{ contact.Email }</p>
-					</div>
-				</div>
-			</section>
-			<footer>
-				// Enlaces editar y volver atras
-				<p class="text-blue-600">
-					<a href={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" }>Edit</a>
-					<a href="/contacts">Back</a>
-				</p>
-			</footer>
-		</div>
-	</div>
-}
-
-templ edit(contact Contact) {
-	// Formulario de editar contacto
-	<div class="card w-128">
-		<img
-			alt="Event cover"
-			class="aspect-video w-full object-cover h-28"
-			src="https://i.pinimg.com/736x/fc/a0/7b/fca07bfaf24af93c090acdde65c247b9.jpg"
-		/>
-		<header>
-			<h2>Contact Values</h2>
+			<h2 class="text-2xl font-bold">Contact Values</h2>
 		</header>
 		<section>
-			<form 
-				action={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" } 
-				method="post"
-			>
-				<fieldset class="grid grid-cols-[auto_auto] items-center gap-x-16 gap-y-5">
-					// Email
-					<label for="email" class="text-right">Email</label>
-					<div>
+			// Formulario para crear un nuevo contacto
+			<form action="/contacts/new" method="post">
+				// form values
+				<fieldset class="grid grid-cols-[auto_auto] gap-x-16 gap-y-5">
+					// First name
+					<p class="flex flex-col gap-2">
+						<label for="first_name" class="text-left">First Name</label>
 						<input
-							class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
+							name="first_name"
+							id="first_name"
+							type="text"
+							placeholder="First Name"
+							value={ contact.First }
+						/>
+					</p>
+					// Last name
+					<p class="flex flex-col gap-2">
+						<label for="last_name" class="text-left">Last Name</label>
+						<input
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
+							name="last_name"
+							id="last_name"
+							type="text"
+							placeholder="Last Name"
+							value={ contact.Last }
+						/>
+					</p>
+					// Email
+					<p class="flex flex-col gap-2">
+						<label for="email" class="text-left">Email</label>
+						<input
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
 							name="email"
 							id="email"
 							type="email"
@@ -374,43 +326,176 @@ templ edit(contact Contact) {
 							placeholder="Email"
 							value={ contact.Email }
 						/>
-						<span class="error"></span>
-					</div>
-					// First name
-					<label for="first_name" class="text-right">First Name</label>
-					<input
-						class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
-						name="first_name"
-						id="first_name"
-						type="text"
-						placeholder="First Name"
-						value={ contact.First }
-					/>
-					// Last name
-					<label for="last_name" class="text-right">Last Name</label>
-					<input
-						class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
-						name="last_name"
-						id="last_name"
-						type="text"
-						placeholder="Last Name"
-						value={ contact.Last }
-					/>
+						<span class="error text-red-500"></span>
+					</p>
 					// Phone
-					<label for="phone" class="text-right">Phone</label>
-					<input
-						class="border rounded-md px-3 py-2 w-60 text-center justify-self-start"
-						name="phone"
-						id="phone"
-						type="text"
-						placeholder="Phone"
-						value={ contact.Phone }
-					/>
-					<button class="btn col-span-2 justify-self-center">Save</button>
+					<p class="flex flex-col gap-2">
+						<label for="phone" class="text-left">Phone</label>
+						<input
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
+							name="phone"
+							id="phone"
+							type="text"
+							placeholder="Phone"
+							value={ contact.Phone }
+						/>
+					</p>
+					<button class="btn col-span-2 justify-self-center justify-items-end">Save</button>
 				</fieldset>
 			</form>
 		</section>
-		<footer class="grid grid-cols-2 gap-20 items-center">
+		<footer class="grid grid-cols-2 gap-5 items-center">
+			// Volver atras
+			<p class="col-start-2 text-center">
+				<a class="text-blue-300" href="/contacts">Back</a>
+			</p>
+		</footer>
+	</div>
+}
+
+templ view(contact Contact, previous_contact *Contact, next_contact *Contact) {
+	<div class="flex items-center justify-center gap-6">
+		// flecha contacto anterior
+		<div class="w-10">
+			if previous_contact != nil {
+				<a
+					href={ "/contacts/" + strconv.Itoa(previous_contact.ID) + "/view" }
+					title="Previous contact"
+					aria-label="Previous contact"
+					class="flex size-10 items-center justify-center rounded-full text-3xl hover:bg-gray-200"
+				>
+					<span aria-hidden="true">←</span>
+				</a>
+			}
+		</div>
+		// Tarjeta con los datos del contacto
+		<div class="justify-items-center">
+			<div class="card w-fit">
+				<header>
+					// imagen avatar
+					<img
+						alt="Event cover"
+						class="avatar"
+						src="/static/img/avatar-imagen2.png"
+					/>
+					<h1 class="text-3xl font-bold">{ contact.First } { contact.Last }</h1>
+				</header>
+				<section>
+					// Telefono y email
+					<div>
+						// Telefono
+						<div class="flex">
+							<p class="pr-5 font-bold">Phone:</p>
+							<p>{ contact.Phone }</p>
+						</div>
+						// Email
+						<div class="flex">
+							<p class="pr-6.5 font-bold">Email:</p>
+							<p>{ contact.Email }</p>
+						</div>
+					</div>
+				</section>
+				<footer>
+					// Enlaces editar y volver atras
+					<p class="grid text-blue-300 grid-cols-2 gap-x-16 gap-y-5">
+						<a href={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" }>Edit</a>
+						<a href="/contacts">Back</a>
+					</p>
+				</footer>
+			</div>
+		</div>
+		// flecha siguiente contacto
+		<div class="w-10">
+			if next_contact != nil {
+				<a
+					href={ "/contacts/" + strconv.Itoa(next_contact.ID) + "/view" }
+					title="Next contact"
+					aria-label="Next contact"
+					class="flex size-10 rounded-full text-3xl hover:bg-gray-200 items-center justify-center"
+				>
+					<span aria-hidden="true">→</span>
+				</a>
+			}
+		</div>
+	</div>
+}
+
+templ edit(contact Contact) {
+	// Tarjeta del formulario de editar contacto
+	<div class="card w-fit">
+		<header>
+			// imagen avatar
+			<img
+				alt="Event cover"
+				class="avatar"
+				src="/static/img/avatar-imagen2.png"
+			/>
+			<h2 class="text-2xl font-bold">Contact Values</h2>
+		</header>
+		<section>
+			// Formulario de editar contacto
+			<form
+				action={ "/contacts/" + strconv.Itoa(contact.ID) + "/edit" }
+				method="post"
+			>
+				<fieldset class="grid grid-cols-[auto_auto] gap-x-16 gap-y-5">
+					// First name
+					<p class="flex flex-col gap-2">
+						<label for="first_name" class="text-left">First Name</label>
+						<input
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
+							name="first_name"
+							id="first_name"
+							type="text"
+							placeholder="First Name"
+							value={ contact.First }
+						/>
+					</p>
+					// Last name
+					<p class="flex flex-col gap-2">
+						<label for="last_name" class="text-left">Last Name</label>
+						<input
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
+							name="last_name"
+							id="last_name"
+							type="text"
+							placeholder="Last Name"
+							value={ contact.Last }
+						/>
+					</p>
+					// Email
+					<p class="flex flex-col gap-2">
+						<label for="email" class="text-left">Email</label>
+						<input
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
+							name="email"
+							id="email"
+							type="email"
+							hx-get={ "/contacts/" + strconv.Itoa(contact.ID) + "/email" }
+							hx-target="next .error"
+							hx-trigger="change, keyup delay:200ms changed"
+							placeholder="Email"
+							value={ contact.Email }
+						/>
+						<span class="error text-red-500"></span>
+					</p>
+					// Phone
+					<p class="flex flex-col gap-2">
+						<label for="phone" class="text-left">Phone</label>
+						<input
+							class="justify-self-start w-60 px-3 py-2 border rounded-md text-center"
+							name="phone"
+							id="phone"
+							type="text"
+							placeholder="Phone"
+							value={ contact.Phone }
+						/>
+					</p>
+					<button class="btn col-span-2 justify-self-center justify-items-end">Save</button>
+				</fieldset>
+			</form>
+		</section>
+		<footer class="grid grid-cols-2 gap-5 items-center">
 			// Eliminar contacto
 			<button
 				id="delete-btn"
@@ -424,7 +509,7 @@ templ edit(contact Contact) {
 				Delete Contact
 			</button>
 			// Volver atras
-			<p class="text-center">
+			<p class="col-start-2 text-center">
 				<a class="text-blue-300" href="/contacts">Back</a>
 			</p>
 		</footer>
@@ -465,7 +550,57 @@ templ archive_ui(archiver *archiver.Archiver) {
 			>
 				Archive Downloading! Click here if the download does not start.
 			</a>
-			<button hx-delete="/contacts/archive">Clear Download</button>
+			<button hx-delete="/contacts/archive" class="text-blue-500">Clear Download</button>
 		}
 	</div>
+}
+
+templ deleteDialog(dialogID, buttonID, title, description string) {
+	// Dialogo para eliminar contacto/s
+	<dialog
+		id={ dialogID }
+		class="alert-dialog"
+		role="alertdialog"
+		aria-labelledby={ dialogID + "-title" }
+		aria-describedby={ dialogID + "-description" }
+	>
+		<div>
+			// Titulo y descripcion
+			<header>
+				<h2 id={ dialogID + "-title" }>
+					{ title }
+				</h2>
+				<p id={ dialogID + "-description" }>
+					{ description }
+				</p>
+			</header>
+			// botones
+			<footer>
+				// boton cancelar
+				<button
+					type="button"
+					class="btn"
+					data-variant="outline"
+					autofocus
+					onclick="this.closest('dialog').close()"
+				>
+					Cancel
+				</button>
+				// boton delete
+				<button
+					type="button"
+					class="btn"
+					data-variant="destructive"
+					data-trigger-id={ buttonID }
+					onclick="
+					this.closest('dialog').close();
+					document.getElementById(this.dataset.triggerId)
+						.dispatchEvent(new Event('confirmed'));
+				"
+				>
+					Delete
+				</button>
+			</footer>
+		</div>
+	</dialog>
 }

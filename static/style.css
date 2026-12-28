@@ -27,7 +27,7 @@ tr.htmx-swapping {
 
 :root,
 :root.dark {
-  --page-background: #222222;
+  --page-background: #16587B;
 
   --background: var(--page-background); /* Basecoat */
   --bg: var(--page-background);         /* missing.css */

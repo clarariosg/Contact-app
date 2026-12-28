@@ -13,7 +13,8 @@ import (
 func main() {
 	log.Printf("Arrancando servidor de contact-app...")
 	http.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
-	http.HandleFunc("/", get_index)
+	http.HandleFunc("/", get_login_handler)
+
 	http.HandleFunc("GET /contacts", get_contacts_handler)
 	http.HandleFunc("GET /contacts/new", get_add_contact_handler)
 	http.HandleFunc("GET /contacts/{id}/view", get_contacts_details_handler)
@@ -43,8 +44,7 @@ func main() {
 	}
 }
 
-func get_index(w http.ResponseWriter, r *http.Request) {
-	//http.Redirect(w, r, "/contacts", http.StatusSeeOther)
+func get_login_handler(w http.ResponseWriter, r *http.Request) {
 	plantilla := layout(login()) 
 	err := plantilla.Render(r.Context(), w)
 	if err != nil {
@@ -146,7 +146,24 @@ func get_contacts_details_handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	plantilla := layout(view(*contact))
+	var previous_contact *Contact
+	var next_contact *Contact
+
+	for i := range contactList {
+		if contactList[i].ID == id_number {
+			if i > 0 {
+				previous_contact = &contactList[i-1]
+			}
+
+			if i < len(contactList)-1 {
+				next_contact = &contactList[i+1]
+			}
+
+			break
+		}
+	}
+
+	plantilla := layout(view(*contact, previous_contact, next_contact))
 	err1 := plantilla.Render(r.Context(), w)
 	if err1 != nil {
 		http.Error(w, "Error", http.StatusInternalServerError)
